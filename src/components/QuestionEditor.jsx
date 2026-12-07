@@ -30,6 +30,13 @@ export default function QuestionEditor({
     onDeleteQuestion,
     onMoveQuestion,
 }) {
+    const isSectionBlock =
+        question.type === "section_text" || question.type === "text_block";
+    const questionLabel =
+        question.customLabel !== undefined
+            ? question.customLabel
+            : `Pregunta ${index + 1}`;
+
     const handleMediaFileUpload = (event) => {
         const file = event.target.files?.[0];
         if (!file) return;
@@ -47,6 +54,14 @@ export default function QuestionEditor({
     };
 
     const handleTypeChange = (newType) => {
+        if (newType === "section_text") {
+            onChangeQuestion(question.id, {
+                type: "section_text",
+                points: 0,
+            });
+            return;
+        }
+
         if (newType === "multiple_choice") {
             const baseOptions =
                 question.options && question.options.length === 4
@@ -63,6 +78,7 @@ export default function QuestionEditor({
 
             onChangeQuestion(question.id, {
                 type: "multiple_choice",
+                points: question.points > 0 ? question.points : 1,
                 options: baseOptions,
                 correctOptionId: activeCorrect.id,
             });
@@ -72,6 +88,7 @@ export default function QuestionEditor({
         if (newType === "media_upload") {
             onChangeQuestion(question.id, {
                 type: "media_upload",
+                points: question.points > 0 ? question.points : 1,
                 allowedUploadTypes:
                     question.allowedUploadTypes?.length > 0
                         ? question.allowedUploadTypes
@@ -80,7 +97,10 @@ export default function QuestionEditor({
             return;
         }
 
-        onChangeQuestion(question.id, { type: newType });
+        onChangeQuestion(question.id, {
+            type: newType,
+            points: question.points > 0 ? question.points : 1,
+        });
     };
 
     const handleGenerateFourOptions = () => {
@@ -110,7 +130,8 @@ export default function QuestionEditor({
             if (opt.id === currentCorrect.id) {
                 return { ...opt, text: goodAnswer, isCorrect: true };
             }
-            const distractorText = badAnswers[badIndex] || `Opción incorrecta ${badIndex + 1}`;
+            const distractorText =
+                badAnswers[badIndex] || `Opción incorrecta ${badIndex + 1}`;
             badIndex += 1;
             return { ...opt, text: distractorText, isCorrect: false };
         });
@@ -154,7 +175,20 @@ export default function QuestionEditor({
     return (
         <article className="question-editor-card">
             <div className="question-top-row">
-                <span className="question-badge">Pregunta {index + 1}</span>
+                {isSectionBlock ? (
+                    <span className="question-badge">Sección / Indicación</span>
+                ) : (
+                    <input
+                        type="text"
+                        value={questionLabel}
+                        onChange={(e) =>
+                            onChangeQuestion(question.id, { customLabel: e.target.value })
+                        }
+                        aria-label="Número o etiqueta de la pregunta"
+                        placeholder={`Pregunta ${index + 1}`}
+                        className="text-input question-badge-input"
+                    />
+                )}
 
                 <div className="question-controls">
                     <button
@@ -173,21 +207,23 @@ export default function QuestionEditor({
                     >
                         Bajar
                     </button>
-                    <label className="points-label">
-                        Puntos:
-                        <input
-                            type="number"
-                            min="1"
-                            max="100"
-                            value={question.points}
-                            onChange={(e) =>
-                                onChangeQuestion(question.id, {
-                                    points: Math.max(1, Number(e.target.value) || 1),
-                                })
-                            }
-                            className="points-input"
-                        />
-                    </label>
+                    {!isSectionBlock && (
+                        <label className="points-label">
+                            Puntos:
+                            <input
+                                type="number"
+                                min="1"
+                                max="100"
+                                value={question.points}
+                                onChange={(e) =>
+                                    onChangeQuestion(question.id, {
+                                        points: Math.max(1, Number(e.target.value) || 1),
+                                    })
+                                }
+                                className="points-input"
+                            />
+                        </label>
+                    )}
                     <button
                         type="button"
                         onClick={() => onDeleteQuestion(question.id)}
@@ -197,40 +233,87 @@ export default function QuestionEditor({
                     </button>
                 </div>
             </div>
+            {isSectionBlock ? (
+                <div className="question-main-grid">
+                    <label className="field-label">
+                        Sección o indicación (solo texto)
+                        <textarea
+                            rows="3"
+                            value={question.prompt}
+                            onChange={(e) =>
+                                onChangeQuestion(question.id, { prompt: e.target.value })
+                            }
+                            placeholder="Escribe aquí el título de sección o las indicaciones..."
+                            className="text-input"
+                        />
+                    </label>
 
-            <div className="question-main-grid">
-                <label className="field-label">
-                    Enunciado de la pregunta
-                    <input
-                        type="text"
-                        value={question.prompt}
-                        onChange={(e) =>
-                            onChangeQuestion(question.id, { prompt: e.target.value })
-                        }
-                        placeholder="Escribe aquí tu pregunta..."
-                        className="text-input"
-                    />
-                </label>
+                    <label className="field-label">
+                        Tipo de bloque
+                        <select
+                            value={question.type}
+                            onChange={(e) => handleTypeChange(e.target.value)}
+                            className="select-input"
+                        >
+                            <option value="section_text">
+                                Sección / Indicación (solo texto)
+                            </option>
+                            <option value="short_text">Pregunta: Respuesta corta</option>
+                            <option value="long_text">Pregunta: Respuesta larga</option>
+                            <option value="multiple_choice">
+                                Pregunta: Opción múltiple (1 buena + 3 malas)
+                            </option>
+                            <option value="media_upload">
+                                Pregunta: Alumno sube video, archivo o captura
+                            </option>
+                        </select>
+                    </label>
+                </div>
+            ) : (
+                <div className="question-main-grid">
+                    <label className="field-label">
+                        Enunciado de la pregunta
+                        <input
+                            type="text"
+                            value={question.prompt}
+                            onChange={(e) =>
+                                onChangeQuestion(question.id, { prompt: e.target.value })
+                            }
+                            placeholder="Escribe aquí tu pregunta..."
+                            className="text-input"
+                        />
+                    </label>
 
-                <label className="field-label">
-                    Tipo de pregunta
-                    <select
-                        value={question.type}
-                        onChange={(e) => handleTypeChange(e.target.value)}
-                        className="select-input"
-                    >
-                        <option value="short_text">Respuesta corta</option>
-                        <option value="long_text">Respuesta larga</option>
-                        <option value="multiple_choice">Opción múltiple (1 buena + 3 malas)</option>
-                        <option value="media_upload">Alumno sube video, archivo o captura</option>
-                    </select>
-                </label>
-            </div>
+                    <label className="field-label">
+                        Tipo de bloque
+                        <select
+                            value={question.type}
+                            onChange={(e) => handleTypeChange(e.target.value)}
+                            className="select-input"
+                        >
+                            <option value="short_text">Respuesta corta</option>
+                            <option value="long_text">Respuesta larga</option>
+                            <option value="multiple_choice">
+                                Opción múltiple (1 buena + 3 malas)
+                            </option>
+                            <option value="media_upload">
+                                Alumno sube video, archivo o captura
+                            </option>
+                            <option value="section_text">
+                                Sección / Indicación (solo texto)
+                            </option>
+                        </select>
+                    </label>
+                </div>
+            )}
 
-            {/* Recurso multimedia de apoyo para crear preguntas sobre foto o video */}
             <div className="media-reference-box">
                 <div className="media-header">
-                    <strong>Recurso de apoyo (Foto o Video para basar la pregunta)</strong>
+                    <strong>
+                        {isSectionBlock
+                            ? "Recurso de apoyo para la sección o indicación"
+                            : "Recurso de apoyo (Foto o Video para basar la pregunta)"}
+                    </strong>
                     <div className="media-actions">
                         <select
                             value={mediaType}
@@ -280,7 +363,7 @@ export default function QuestionEditor({
                             <div className="media-preview">
                                 <img
                                     src={mediaUrl}
-                                    alt={`Recurso visual de la pregunta ${index + 1}`}
+                                    alt={`Recurso visual de ${questionLabel || "sección"}`}
                                     className="preview-img"
                                 />
                             </div>
@@ -288,10 +371,11 @@ export default function QuestionEditor({
 
                         {mediaUrl && mediaType === "video" && (
                             <div className="media-preview">
-                                {mediaUrl.includes("youtube.com") || mediaUrl.includes("youtu.be") ? (
+                                {mediaUrl.includes("youtube.com") ||
+                                    mediaUrl.includes("youtu.be") ? (
                                     <iframe
                                         src={getEmbedVideoUrl(mediaUrl)}
-                                        title={`Video de la pregunta ${index + 1}`}
+                                        title={`Video de ${questionLabel || "sección"}`}
                                         className="preview-video-frame"
                                         allowFullScreen
                                     />
@@ -304,14 +388,14 @@ export default function QuestionEditor({
                 )}
             </div>
 
-            {/* Configuración específica para Opción Múltiple: 1 buena y 3 malas */}
-            {question.type === "multiple_choice" && (
+            {!isSectionBlock && question.type === "multiple_choice" && (
                 <div className="mcq-builder-box">
                     <div className="mcq-header">
                         <div>
                             <strong>Opciones (1 correcta y 3 incorrectas)</strong>
                             <p className="helper-text">
-                                Marca cuál es la opción buena y haz clic en generar para armar 3 opciones malas y luego editarlas a tu gusto.
+                                Marca cuál es la opción buena y haz clic en generar para armar 3
+                                opciones malas y luego editarlas a tu gusto.
                             </p>
                         </div>
                         <button
@@ -344,7 +428,9 @@ export default function QuestionEditor({
                                     <input
                                         type="text"
                                         value={opt.text}
-                                        onChange={(e) => handleOptionTextChange(opt.id, e.target.value)}
+                                        onChange={(e) =>
+                                            handleOptionTextChange(opt.id, e.target.value)
+                                        }
                                         placeholder={
                                             isCorrect
                                                 ? "Escribe la respuesta correcta..."
@@ -359,8 +445,7 @@ export default function QuestionEditor({
                 </div>
             )}
 
-            {/* Configuración específica para entrega de archivos, capturas o videos del alumno */}
-            {question.type === "media_upload" && (
+            {!isSectionBlock && question.type === "media_upload" && (
                 <div className="upload-config-box">
                     <strong>Tipos de entrega permitidos para el alumno:</strong>
                     <div className="upload-checkboxes">

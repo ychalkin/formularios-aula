@@ -11,7 +11,8 @@ export const initialFormState = {
     questions: [
         {
             id: "q-1",
-            type: "short_text", // short_text | long_text | multiple_choice | media_upload
+            customLabel: "Pregunta 1",
+            type: "short_text", // short_text | long_text | multiple_choice | media_upload | section_text
             prompt: "Escribe un ejemplo de oración en presente simple.",
             points: 2,
             media: {
@@ -24,6 +25,7 @@ export const initialFormState = {
         },
         {
             id: "q-2",
+            customLabel: "Pregunta 2",
             type: "multiple_choice",
             prompt: "Selecciona la opción correcta según lo visto en clase:",
             points: 2,

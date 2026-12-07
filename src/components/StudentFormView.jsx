@@ -60,14 +60,53 @@ export default function StudentFormView({
 
             <div className="questions-stack">
                 {formData.questions.map((q, index) => {
+                    const isSectionBlock =
+                        q.type === "section_text" || q.type === "text_block";
+                    const questionLabel =
+                        q.customLabel && q.customLabel.trim() !== ""
+                            ? q.customLabel
+                            : `Pregunta ${index + 1}`;
                     const currentAnswer = answers[q.id];
                     const mediaType = q.media?.type || "none";
                     const mediaUrl = q.media?.url || "";
 
+                    if (isSectionBlock) {
+                        return (
+                            <section key={q.id} className="student-section-card">
+                                <p className="student-section-text">{q.prompt}</p>
+
+                                {mediaType !== "none" && mediaUrl && (
+                                    <div className="media-preview">
+                                        {mediaType === "image" ? (
+                                            <img
+                                                src={mediaUrl}
+                                                alt="Apoyo visual de la sección"
+                                                className="preview-img"
+                                            />
+                                        ) : mediaUrl.includes("youtube.com") ||
+                                            mediaUrl.includes("youtu.be") ? (
+                                            <iframe
+                                                src={getEmbedVideoUrl(mediaUrl)}
+                                                title="Video de apoyo de la sección"
+                                                className="preview-video-frame"
+                                                allowFullScreen
+                                            />
+                                        ) : (
+                                            <video
+                                                src={mediaUrl}
+                                                controls
+                                                className="preview-video"
+                                            />
+                                        )}
+                                    </div>
+                                )}
+                            </section>
+                        );
+                    }
                     return (
                         <section key={q.id} className="student-question-card">
                             <div className="question-top-row">
-                                <span className="question-badge">Pregunta {index + 1}</span>
+                                <span className="question-badge">{questionLabel}</span>
                                 <span className="points-pill">{q.points} pts</span>
                             </div>
 
@@ -78,13 +117,14 @@ export default function StudentFormView({
                                     {mediaType === "image" ? (
                                         <img
                                             src={mediaUrl}
-                                            alt={`Referencia visual de la pregunta ${index + 1}`}
+                                            alt={`Referencia visual de ${questionLabel}`}
                                             className="preview-img"
                                         />
-                                    ) : mediaUrl.includes("youtube.com") || mediaUrl.includes("youtu.be") ? (
+                                    ) : mediaUrl.includes("youtube.com") ||
+                                        mediaUrl.includes("youtu.be") ? (
                                         <iframe
                                             src={getEmbedVideoUrl(mediaUrl)}
-                                            title={`Video de referencia de la pregunta ${index + 1}`}
+                                            title={`Video de referencia de ${questionLabel}`}
                                             className="preview-video-frame"
                                             allowFullScreen
                                         />
@@ -149,7 +189,9 @@ export default function StudentFormView({
                                         <input
                                             type="text"
                                             value={currentAnswer?.videoLink || ""}
-                                            onChange={(e) => handleVideoLinkChange(q.id, e.target.value)}
+                                            onChange={(e) =>
+                                                handleVideoLinkChange(q.id, e.target.value)
+                                            }
                                             placeholder="O pega aquí el enlace de tu video (YouTube, Drive, etc.)"
                                             className="text-input"
                                         />
@@ -166,7 +208,7 @@ export default function StudentFormView({
                                             <div className="media-preview">
                                                 <img
                                                     src={currentAnswer.fileDataUrl}
-                                                    alt={`Captura subida por el alumno en pregunta ${index + 1}`}
+                                                    alt={`Captura subida por el alumno en ${questionLabel}`}
                                                     className="preview-img"
                                                 />
                                             </div>
