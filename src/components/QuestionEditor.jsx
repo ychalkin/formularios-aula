@@ -175,21 +175,6 @@ export default function QuestionEditor({
     return (
         <article className="question-editor-card">
             <div className="question-top-row">
-                {isSectionBlock ? (
-                    <span className="question-badge">Sección / Indicación</span>
-                ) : (
-                    <input
-                        type="text"
-                        value={questionLabel}
-                        onChange={(e) =>
-                            onChangeQuestion(question.id, { customLabel: e.target.value })
-                        }
-                        aria-label="Número o etiqueta de la pregunta"
-                        placeholder={`Pregunta ${index + 1}`}
-                        className="text-input question-badge-input"
-                    />
-                )}
-
                 <div className="question-controls">
                     <button
                         type="button"
